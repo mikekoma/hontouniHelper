@@ -8,6 +8,10 @@ uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Types,
   System.Generics.Collections, System.Generics.Defaults;
 
+const
+  VIEWER_SUFFIX = ' - ImageViewer';
+  BOOK_LOG_PREFIX = '本を検出: ';   // ログ画面の履歴はこの記録から作る
+
 type
   TLogEvent = procedure(const Msg: string) of object;
 
@@ -41,7 +45,6 @@ implementation
 
 const
   VIEWER_EXE = 'DNPIV.exe';
-  VIEWER_SUFFIX = ' - ImageViewer';
   POPUP_TITLE = 'PopupForm';
   NEXT_CAPTION = '続きを読む';
   BUTTON_CLASS = 'WindowsForms10.BUTTON';
@@ -239,7 +242,7 @@ begin
     State := Default(TViewerState);
     // 起動前や一時停止中に開いた本は、そのままにする
     State.Done := FFirstPoll or Paused;
-    Log('本を検出: ' + WndText(Wnd));
+    Log(BOOK_LOG_PREFIX + WndText(Wnd));
   end;
 
   if not State.Done and not Paused then

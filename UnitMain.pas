@@ -6,7 +6,7 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, Winapi.ShellAPI, Winapi.TlHelp32,
-  System.SysUtils, System.Classes, System.IOUtils, System.UITypes,
+  System.SysUtils, System.Classes, System.IOUtils, System.IniFiles, System.UITypes,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Menus,
   UnitMonitor;
 
@@ -21,21 +21,34 @@ type
     MenuHonto: TMenuItem;
     MenuPause: TMenuItem;
     MenuLog: TMenuItem;
+    MenuRecord: TMenuItem;
     MenuSep: TMenuItem;
     MenuExit: TMenuItem;
     Timer: TTimer;
+    PanelBottom: TPanel;
+    ButtonClear: TButton;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure MenuHontoClick(Sender: TObject);
     procedure MenuPauseClick(Sender: TObject);
     procedure MenuLogClick(Sender: TObject);
+    procedure MenuRecordClick(Sender: TObject);
     procedure MenuExitClick(Sender: TObject);
     procedure TimerTimer(Sender: TObject);
+    procedure ButtonClearClick(Sender: TObject);
   private
     FMonitor: THontoMonitor;
     FLogFile: string;
+    FIniFile: string;
+    FLogCount: Integer;   // ログファイルの行数
+    FLastBook: string;    // 履歴の一番上の本
     procedure AddLog(const Msg: string);
+    procedure AddHistory(const Line: string);
+    procedure LoadHistory;
+    procedure TrimLogFile;
+    procedure LoadSettings;
+    procedure SaveSettings;
     procedure StartHonto;
     procedure ShowBalloon(const Msg: string; Flags: TBalloonFlags);
     procedure UpdateTray;
@@ -50,7 +63,11 @@ implementation
 
 const
   HONTO_EXE = 'C:\Program Files (x86)\honto\Bookshelf.exe';
-  MAX_LOG_LINES = 1000;
+  MAX_LOG_LINES = 3000;
+  LOG_TIME_FORMAT = 'yyyy/mm/dd hh:nn:ss.zzz';
+  HISTORY_TIME_LEN = Length('yyyy/mm/dd hh:nn');   // 履歴には分まで表示する
+  INI_SECTION = 'Log';
+  INI_RECORD = 'Enabled';
 
 function IsProcessRunning(const ExeName: string): Boolean;
 var
@@ -124,7 +141,12 @@ begin
   MenuPause.Caption := '一時停止(&P)';
   MenuLog.Caption := 'ログを表示(&L)';
   MenuExit.Caption := '終了(&X)';
+  MenuRecord.Caption := 'ログを記録(&R)';
+  ButtonClear.Caption := 'ログをクリア(&C)';
   FLogFile := ChangeFileExt(ParamStr(0), '.log');
+  FIniFile := ChangeFileExt(ParamStr(0), '.ini');
+  LoadSettings;
+  LoadHistory;
 
   FMonitor := THontoMonitor.Create;
   FMonitor.OnLog := AddLog;
@@ -154,17 +176,154 @@ procedure TFormMain.AddLog(const Msg: string);
 var
   Line: string;
 begin
-  Line := FormatDateTime('yyyy/mm/dd hh:nn:ss.zzz', Now) + ' ' + Msg;
-  if MemoLog.Lines.Count >= MAX_LOG_LINES then
-    MemoLog.Lines.Delete(0);
-  MemoLog.Lines.Add(Line);
+  if not MenuRecord.Checked then
+    Exit;
+  Line := FormatDateTime(LOG_TIME_FORMAT, Now) + ' ' + Msg;
+  AddHistory(Line);
   try
     TFile.AppendAllText(FLogFile, Line + sLineBreak, TEncoding.UTF8);
+    Inc(FLogCount);
+    if FLogCount > MAX_LOG_LINES then
+      TrimLogFile;
   except
     on EInOutError do ;    // ログを書けなくても動作は続ける
-    on EFOpenError do ;
-    on EFCreateError do ;
+    on EStreamError do ;
+    on EEncodingError do ;
   end;
+end;
+
+// ログの 1 行が本を開いた記録なら、履歴の一番上に加える
+procedure TFormMain.AddHistory(const Line: string);
+var
+  Book, Item: string;
+begin
+  Book := Line.Substring(Length(LOG_TIME_FORMAT) + 1);
+  if not Book.StartsWith(BOOK_LOG_PREFIX) then
+    Exit;
+  Book := Book.Substring(Length(BOOK_LOG_PREFIX));
+  if Book.EndsWith(VIEWER_SUFFIX) then
+    Book := Book.Substring(0, Length(Book) - Length(VIEWER_SUFFIX));
+
+  Item := Line.Substring(0, HISTORY_TIME_LEN) + '  ' + Book;
+  // 同じ本が続くときは 1 行にまとめ、時刻を新しいほうにする
+  if (MemoLog.Lines.Count > 0) and (Book = FLastBook) then
+    MemoLog.Lines[0] := Item
+  else
+    MemoLog.Lines.Insert(0, Item);
+  FLastBook := Book;
+end;
+
+procedure TFormMain.LoadHistory;
+var
+  Lines: TStringList;
+  Line: string;
+begin
+  if not TFile.Exists(FLogFile) then
+    Exit;
+  Lines := TStringList.Create;
+  try
+    try
+      Lines.LoadFromFile(FLogFile, TEncoding.UTF8);
+    except
+      on EStreamError do ;    // 読めなければ履歴なしで始める
+      on EEncodingError do ;
+    end;
+    FLogCount := Lines.Count;
+    MemoLog.Lines.BeginUpdate;
+    try
+      for Line in Lines do
+        AddHistory(Line);
+    finally
+      MemoLog.Lines.EndUpdate;
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
+// 上限を超えた分を、古いほうから削除する
+procedure TFormMain.TrimLogFile;
+var
+  Lines: TStringList;
+begin
+  Lines := TStringList.Create;
+  try
+    Lines.LoadFromFile(FLogFile, TEncoding.UTF8);
+    if Lines.Count > MAX_LOG_LINES then
+    begin
+      while Lines.Count > MAX_LOG_LINES do
+        Lines.Delete(0);
+      Lines.SaveToFile(FLogFile, TEncoding.UTF8);
+    end;
+    FLogCount := Lines.Count;
+  finally
+    Lines.Free;
+  end;
+end;
+
+procedure TFormMain.LoadSettings;
+var
+  Ini: TIniFile;
+begin
+  Ini := TIniFile.Create(FIniFile);
+  try
+    MenuRecord.Checked := Ini.ReadBool(INI_SECTION, INI_RECORD, False);
+  finally
+    Ini.Free;
+  end;
+end;
+
+procedure TFormMain.SaveSettings;
+var
+  Ini: TIniFile;
+begin
+  Ini := TIniFile.Create(FIniFile);
+  try
+    try
+      Ini.WriteBool(INI_SECTION, INI_RECORD, MenuRecord.Checked);
+    except
+      on EIniFileException do
+        ShowBalloon('設定を保存できません', bfError);
+    end;
+  finally
+    Ini.Free;
+  end;
+end;
+
+procedure TFormMain.MenuRecordClick(Sender: TObject);
+begin
+  if MenuRecord.Checked then
+  begin
+    AddLog('ログの記録を停止');
+    MenuRecord.Checked := False;
+  end
+  else
+  begin
+    MenuRecord.Checked := True;
+    AddLog('ログの記録を開始');
+  end;
+  SaveSettings;
+end;
+
+procedure TFormMain.ButtonClearClick(Sender: TObject);
+begin
+  if Application.MessageBox('開いた本の履歴とログファイルを消去します。よろしいですか？',
+    APP_NAME, MB_YESNO or MB_ICONQUESTION or MB_DEFBUTTON2) <> IDYES then
+    Exit;
+  try
+    if TFile.Exists(FLogFile) then
+      TFile.Delete(FLogFile);
+  except
+    on E: EInOutError do
+    begin
+      Application.MessageBox(PChar('ログファイルを消去できません' + sLineBreak + E.Message),
+        APP_NAME, MB_OK or MB_ICONERROR);
+      Exit;
+    end;
+  end;
+  FLogCount := 0;
+  FLastBook := '';
+  MemoLog.Clear;
 end;
 
 procedure TFormMain.ShowBalloon(const Msg: string; Flags: TBalloonFlags);

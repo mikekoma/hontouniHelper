@@ -19,12 +19,31 @@ object FormMain: TFormMain
     Left = 0
     Top = 0
     Width = 640
-    Height = 360
+    Height = 319
     Align = alClient
     ReadOnly = True
     ScrollBars = ssBoth
     TabOrder = 0
     WordWrap = False
+  end
+  object PanelBottom: TPanel
+    Left = 0
+    Top = 319
+    Width = 640
+    Height = 41
+    Align = alBottom
+    BevelOuter = bvNone
+    ShowCaption = False
+    TabOrder = 1
+    object ButtonClear: TButton
+      Left = 8
+      Top = 8
+      Width = 110
+      Height = 25
+      Caption = 'Clear'
+      TabOrder = 0
+      OnClick = ButtonClearClick
+    end
   end
   object TrayIcon: TTrayIcon
     PopupMenu = PopupMenu
@@ -46,6 +65,10 @@ object FormMain: TFormMain
     object MenuLog: TMenuItem
       Caption = 'Log'
       OnClick = MenuLogClick
+    end
+    object MenuRecord: TMenuItem
+      Caption = 'Record'
+      OnClick = MenuRecordClick
     end
     object MenuSep: TMenuItem
       Caption = '-'
