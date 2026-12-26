@@ -1,11 +1,11 @@
 ﻿unit UnitMain;
 
-// タスクトレイ常駐、ログ表示、ビューアの起動
+// タスクトレイ常駐、ログ表示、ビューアの起動と終了
 
 interface
 
 uses
-  Winapi.Windows, Winapi.Messages, Winapi.ShellAPI, Winapi.TlHelp32,
+  Winapi.Windows, Winapi.Messages, Winapi.ShellAPI,
   System.SysUtils, System.Classes, System.IOUtils, System.IniFiles, System.UITypes,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Menus,
   UnitMonitor;
@@ -21,6 +21,7 @@ type
     MenuLastBook: TMenuItem;
     MenuLastBookSep: TMenuItem;
     MenuHonto: TMenuItem;
+    MenuCloseViewer: TMenuItem;
     MenuPause: TMenuItem;
     MenuLog: TMenuItem;
     MenuRecord: TMenuItem;
@@ -34,6 +35,7 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure MenuHontoClick(Sender: TObject);
+    procedure MenuCloseViewerClick(Sender: TObject);
     procedure MenuPauseClick(Sender: TObject);
     procedure MenuLogClick(Sender: TObject);
     procedure MenuRecordClick(Sender: TObject);
@@ -54,6 +56,7 @@ type
     procedure LoadSettings;
     procedure SaveSettings;
     procedure StartHonto;
+    procedure CloseEnd(Success: Boolean);
     procedure ShowBalloon(const Msg: string; Flags: TBalloonFlags);
     procedure UpdateTray;
   end;
@@ -93,30 +96,6 @@ begin
     Result := Format('%d.%d.%d', [Major, Minor, Build])
   else
     Result := '不明';
-end;
-
-function IsProcessRunning(const ExeName: string): Boolean;
-var
-  Snap: THandle;
-  Entry: TProcessEntry32;
-  Found: Boolean;
-begin
-  Result := False;
-  Snap := CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-  if Snap = INVALID_HANDLE_VALUE then
-    Exit;
-  try
-    Entry.dwSize := SizeOf(Entry);
-    Found := Process32First(Snap, Entry);
-    while Found do
-    begin
-      if SameText(string(Entry.szExeFile), ExeName) then
-        Exit(True);
-      Found := Process32Next(Snap, Entry);
-    end;
-  finally
-    CloseHandle(Snap);
-  end;
 end;
 
 // 単色の地に白で「次」と書いたアイコンを作る
@@ -164,6 +143,7 @@ procedure TFormMain.FormCreate(Sender: TObject);
 begin
   Caption := APP_NAME + ' ログ';
   MenuHonto.Caption := 'ビューアを起動(&V)';
+  MenuCloseViewer.Caption := 'ビューアを終了(&Q)';
   MenuPause.Caption := '一時停止(&P)';
   MenuLog.Caption := 'ログを表示(&L)';
   MenuVersion.Caption := 'バージョン ' + AppVersion;
@@ -177,6 +157,7 @@ begin
 
   FMonitor := THontoMonitor.Create;
   FMonitor.OnLog := AddLog;
+  FMonitor.OnCloseEnd := CloseEnd;
   UpdateTray;
   TrayIcon.Visible := True;
 
@@ -414,6 +395,18 @@ end;
 procedure TFormMain.MenuHontoClick(Sender: TObject);
 begin
   StartHonto;
+end;
+
+procedure TFormMain.MenuCloseViewerClick(Sender: TObject);
+begin
+  if not FMonitor.StartClose then
+    ShowBalloon('ビューアは起動していません', bfInfo);
+end;
+
+procedure TFormMain.CloseEnd(Success: Boolean);
+begin
+  if not Success then
+    ShowBalloon('ビューアを終了できませんでした。ビューアの画面を確認してください', bfWarning);
 end;
 
 procedure TFormMain.MenuPauseClick(Sender: TObject);

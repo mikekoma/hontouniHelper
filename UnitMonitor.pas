@@ -5,7 +5,7 @@
 interface
 
 uses
-  Winapi.Windows, Winapi.Messages, System.SysUtils, System.Types,
+  Winapi.Windows, Winapi.Messages, Winapi.TlHelp32, System.SysUtils, System.Types,
   System.Generics.Collections, System.Generics.Defaults;
 
 const
@@ -14,6 +14,7 @@ const
 
 type
   TLogEvent = procedure(const Msg: string) of object;
+  TCloseEndEvent = procedure(Success: Boolean) of object;
 
   TViewerState = record
     Done: Boolean;        // 全画面化の処理が済んだ(以後は触らない)
@@ -29,8 +30,14 @@ type
     FNextButton: HWND;    // 表示中の「続きを読む」
     FNextTries: Integer;
     FNextTick: UInt64;    // 検出または最後にクリックした時刻
+    FCloseStart: UInt64;  // ビューアの終了を始めた時刻(0 = 終了中ではない)
+    FCloseSent: TDictionary<HWND, UInt64>;   // 閉じる指示を送ったウィンドウと時刻
     FOnLog: TLogEvent;
+    FOnCloseEnd: TCloseEndEvent;
     procedure Log(const Msg: string);
+    procedure PollClose;
+    procedure CloseWindows(const ExeName: string);
+    procedure EndClose(Success: Boolean);
     procedure PollViewer(Wnd: HWND; Paused: Boolean);
     procedure PollNextButton(Button: HWND; Paused: Boolean);
     procedure RemoveClosedViewers;
@@ -38,13 +45,22 @@ type
     constructor Create;
     destructor Destroy; override;
     procedure Poll(Paused: Boolean);
+    function StartClose: Boolean;   // ビューアの終了を始める。起動していなければ False
     property OnLog: TLogEvent read FOnLog write FOnLog;
+    property OnCloseEnd: TCloseEndEvent read FOnCloseEnd write FOnCloseEnd;
   end;
+
+function IsProcessRunning(const ExeName: string): Boolean;
 
 implementation
 
 const
   VIEWER_EXE = 'DNPIV.exe';
+  SHELF_EXE = 'Bookshelf.exe';
+  FORM_CLASS = 'WindowsForms10.Window';
+  DIALOG_CLASS = '#32770';
+  CLOSE_RETRY_MS = 1000;      // まだ開いているウィンドウに、閉じる指示を送り直すまでの時間
+  CLOSE_TIMEOUT_MS = 15000;   // ビューアの終了をあきらめるまでの時間
   POPUP_TITLE = 'PopupForm';
   NEXT_CAPTION = '続きを読む';
   BUTTON_CLASS = 'WindowsForms10.BUTTON';
@@ -87,7 +103,31 @@ begin
     Result := TRect.Empty;
 end;
 
-function IsViewerProcess(Wnd: HWND): Boolean;
+function IsProcessRunning(const ExeName: string): Boolean;
+var
+  Snap: THandle;
+  Entry: TProcessEntry32;
+  Found: Boolean;
+begin
+  Result := False;
+  Snap := CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  if Snap = INVALID_HANDLE_VALUE then
+    Exit;
+  try
+    Entry.dwSize := SizeOf(Entry);
+    Found := Process32First(Snap, Entry);
+    while Found do
+    begin
+      if SameText(string(Entry.szExeFile), ExeName) then
+        Exit(True);
+      Found := Process32Next(Snap, Entry);
+    end;
+  finally
+    CloseHandle(Snap);
+  end;
+end;
+
+function IsProcessWindow(Wnd: HWND; const ExeName: string): Boolean;
 var
   Pid, Len: DWORD;
   Proc: THandle;
@@ -102,10 +142,15 @@ begin
   try
     Len := Length(Buf);
     if QueryFullProcessImageName(Proc, 0, Buf, Len) then
-      Result := SameText(ExtractFileName(string(Buf)), VIEWER_EXE);
+      Result := SameText(ExtractFileName(string(Buf)), ExeName);
   finally
     CloseHandle(Proc);
   end;
+end;
+
+function IsViewerProcess(Wnd: HWND): Boolean;
+begin
+  Result := IsProcessWindow(Wnd, VIEWER_EXE);
 end;
 
 // 全画面のときはタイトルバーがない
@@ -185,11 +230,13 @@ constructor THontoMonitor.Create;
 begin
   inherited;
   FViewers := TDictionary<HWND, TViewerState>.Create;
+  FCloseSent := TDictionary<HWND, UInt64>.Create;
   FFirstPoll := True;
 end;
 
 destructor THontoMonitor.Destroy;
 begin
+  FCloseSent.Free;
   FViewers.Free;
   inherited;
 end;
@@ -206,8 +253,13 @@ var
   Wnd, NextButton: HWND;
   Title: string;
 begin
+  if FCloseStart <> 0 then
+  begin
+    PollClose;
+    Paused := True;   // 終了中は「続きを読む」や全画面のボタンを押さない
+  end;
   NextButton := 0;
-  Tops := TList<HWND>.Create;
+  Tops :=TList<HWND>.Create;
   try
     EnumWindows(@EnumProc, LPARAM(Tops));
     for Wnd in Tops do
@@ -316,6 +368,77 @@ begin
     PostMessage(Button, BM_CLICK, 0, 0);
     Log(Format('「続きを読む」を押しました(%d 回目)', [FNextTries]));
   end;
+end;
+
+function THontoMonitor.StartClose: Boolean;
+begin
+  Result := IsProcessRunning(VIEWER_EXE) or IsProcessRunning(SHELF_EXE);
+  if not Result or (FCloseStart <> 0) then
+    Exit;
+  Log('ビューアの終了を開始');
+  FCloseSent.Clear;
+  FCloseStart := GetTickCount64;
+end;
+
+// 本を閉じると本棚が残るので、本、本棚の順に閉じる。
+// 本棚は「×」を 2 回押さないと終わらないことがあるので、プロセスが終わるまで繰り返す
+procedure THontoMonitor.PollClose;
+var
+  ViewerRunning: Boolean;
+begin
+  ViewerRunning := IsProcessRunning(VIEWER_EXE);
+  if not ViewerRunning and not IsProcessRunning(SHELF_EXE) then
+    EndClose(True)
+  else if GetTickCount64 - FCloseStart >= CLOSE_TIMEOUT_MS then
+    EndClose(False)
+  else if ViewerRunning then
+    CloseWindows(VIEWER_EXE)
+  else
+    CloseWindows(SHELF_EXE);
+end;
+
+// 表示中のウィンドウに、「×」を押したときと同じ指示を送る。
+// 手前に別の画面が開いている間は後ろのウィンドウが無効になるので、有効なものだけに送る
+procedure THontoMonitor.CloseWindows(const ExeName: string);
+var
+  Tops: TList<HWND>;
+  Wnd: HWND;
+  Cls: string;
+  Sent, Now: UInt64;
+begin
+  Now := GetTickCount64;
+  Tops := TList<HWND>.Create;
+  try
+    EnumWindows(@EnumProc, LPARAM(Tops));
+    for Wnd in Tops do
+    begin
+      if not IsWindowVisible(Wnd) or not IsWindowEnabled(Wnd) then
+        Continue;
+      Cls := WndClass(Wnd);
+      if not Cls.StartsWith(FORM_CLASS) and (Cls <> DIALOG_CLASS) then
+        Continue;
+      if not IsProcessWindow(Wnd, ExeName) then
+        Continue;
+      if FCloseSent.TryGetValue(Wnd, Sent) and (Now - Sent < CLOSE_RETRY_MS) then
+        Continue;
+      FCloseSent.AddOrSetValue(Wnd, Now);
+      PostMessage(Wnd, WM_CLOSE, 0, 0);
+      Log(Format('閉じる指示を送りました: %s「%s」', [ExeName, WndText(Wnd)]));
+    end;
+  finally
+    Tops.Free;
+  end;
+end;
+
+procedure THontoMonitor.EndClose(Success: Boolean);
+begin
+  FCloseStart := 0;
+  if Success then
+    Log('ビューアを終了しました')
+  else
+    Log('ビューアを終了できませんでした');
+  if Assigned(FOnCloseEnd) then
+    FOnCloseEnd(Success);
 end;
 
 procedure THontoMonitor.RemoveClosedViewers;

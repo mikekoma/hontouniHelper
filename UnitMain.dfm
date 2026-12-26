@@ -68,6 +68,10 @@ object FormMain: TFormMain
       Caption = 'Viewer'
       OnClick = MenuHontoClick
     end
+    object MenuCloseViewer: TMenuItem
+      Caption = 'CloseViewer'
+      OnClick = MenuCloseViewerClick
+    end
     object MenuPause: TMenuItem
       Caption = 'Pause'
       OnClick = MenuPauseClick

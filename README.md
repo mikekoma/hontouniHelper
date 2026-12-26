@@ -17,7 +17,7 @@
 
 ## ダウンロード
 
-[hontouniHelper_v1.3.0_exe.zip](https://github.com/mikekoma/hontouniHelper/releases/download/v1.3.0/hontouniHelper_v1.3.0_exe.zip)([リリース一覧](https://github.com/mikekoma/hontouniHelper/releases))
+[hontouniHelper_v1.4.0_exe.zip](https://github.com/mikekoma/hontouniHelper/releases/download/v1.4.0/hontouniHelper_v1.4.0_exe.zip)([リリース一覧](https://github.com/mikekoma/hontouniHelper/releases))
 
 リリース一覧の「Source code」はソースコードです。アプリを使うだけなら、名前に `exe` が付いた zip を選んでください。
 
@@ -46,6 +46,7 @@ exe にはデジタル署名がないため、初めて起動するときに Win
 |---|---|
 | 最後の本 | 最後に読んでいた本のタイトルです。表示だけで、選べません。「ログを記録」がオフのときは、アプリを終了すると消えます |
 | ビューアを起動 | ビューアの本棚を開きます。起動済みのときは、通知でお知らせします |
+| ビューアを終了 | 開いている本と本棚をまとめて閉じます。「×」を何回も押す必要はありません。15 秒たっても閉じられないときは、通知でお知らせします |
 | 一時停止 | 自動の操作を止めます。もう一度選ぶと再開します。停止中はアイコンが灰色になります |
 | ログを表示 | 開いた本の履歴を、新しい順に表示します。アイコンのダブルクリックでも開きます |
 | ログを記録 | 動作の記録のオン・オフを切り替えます。最初はオンです。設定は次に起動したときも引き継ぎます |
@@ -117,7 +118,7 @@ Delphi 13.2(VCL)で開発しました。Delphi が標準の場所にインスト
 `package.bat 1.1.0` のようにバージョンを付けて実行すると、ビルドしたうえで、exe・この説明書の HTML 版・画像・LICENSE をまとめた配布用の zip を `Win64\Release` に作ります。`md2html.exe` に PATH が通っている必要があります。
 
 - `UnitMonitor.pas`: ビューアのウィンドウの監視とボタン操作
-- `UnitMain.pas`: トレイ常駐、ログ、ビューアの起動
+- `UnitMain.pas`: トレイ常駐、ログ、ビューアの起動と終了
 
 ## ライセンス
 
