@@ -15,6 +15,14 @@
 - hontoビューアアプリ(標準の場所 `C:\Program Files (x86)\honto` にインストールされていること)
   - バージョン 6.76.0 で動作を確認しています
 
+## ダウンロード
+
+[hontouniHelper_v1.0.0.zip](https://github.com/mikekoma/hontouniHelper/releases/download/v1.0.0/hontouniHelper_v1.0.0.zip)([リリース一覧](https://github.com/mikekoma/hontouniHelper/releases))
+
+インストールは不要です。zip を展開し、`hontouniHelper.exe` を好きなフォルダに置いてください。ログを同じフォルダに保存するので、`C:\Program Files` のような書き込みが制限される場所は避けてください。
+
+exe にはデジタル署名がないため、初めて起動するときに Windows の警告が出ることがあります。
+
 ## 使い方
 
 1. `hontouniHelper.exe` を起動します。ウィンドウは開かず、タスクトレイに青地に白で「次」と書かれたアイコンが出ます。
