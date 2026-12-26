@@ -17,7 +17,9 @@
 
 ## ダウンロード
 
-[hontouniHelper_v1.0.0.zip](https://github.com/mikekoma/hontouniHelper/releases/download/v1.0.0/hontouniHelper_v1.0.0.zip)([リリース一覧](https://github.com/mikekoma/hontouniHelper/releases))
+[hontouniHelper_v1.0.0_exe.zip](https://github.com/mikekoma/hontouniHelper/releases/download/v1.0.0/hontouniHelper_v1.0.0_exe.zip)([リリース一覧](https://github.com/mikekoma/hontouniHelper/releases))
+
+リリース一覧の「Source code」はソースコードです。アプリを使うだけなら、名前に `exe` が付いた zip を選んでください。
 
 インストールは不要です。zip を展開し、`hontouniHelper.exe` を好きなフォルダに置いてください。ログを同じフォルダに保存するので、`C:\Program Files` のような書き込みが制限される場所は避けてください。
 
