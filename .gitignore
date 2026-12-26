@@ -1,0 +1,20 @@
+# ビルドの出力(hontouniHelper.res は build.bat が app.rc から作る)
+Win32/
+Win64/
+*.res
+*.dcu
+*.exe
+*.log
+
+# Delphi IDE
+__history/
+__recovery/
+*.local
+*.identcache
+*.dsk
+*.~*
+
+# 開発用のメモと設定
+CLAUDE.md
+CLAUDE.local.md
+.claude/
