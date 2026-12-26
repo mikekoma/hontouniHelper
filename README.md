@@ -82,7 +82,7 @@
 
 ## 開発者向け
 
-Delphi(VCL)で作っています。Delphi 13 または 12 が標準の場所にインストールされた環境で `build.bat` を実行すると、`Win64\Release\hontouniHelper.exe` ができます。
+Delphi 13.2(VCL)で開発しました。Delphi 13 または 12 が標準の場所にインストールされた環境で `build.bat` を実行すると、`Win64\Release\hontouniHelper.exe` ができます。
 
 - `UnitMonitor.pas`: ビューアのウィンドウの監視とボタン操作
 - `UnitMain.pas`: トレイ常駐、ログ、ビューアの起動
