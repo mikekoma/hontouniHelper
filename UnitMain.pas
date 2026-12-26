@@ -25,6 +25,7 @@ type
     MenuLog: TMenuItem;
     MenuRecord: TMenuItem;
     MenuSep: TMenuItem;
+    MenuVersion: TMenuItem;
     MenuExit: TMenuItem;
     Timer: TTimer;
     PanelBottom: TPanel;
@@ -81,6 +82,17 @@ begin
   Result := Msg.Substring(Length(BOOK_LOG_PREFIX));
   if Result.EndsWith(VIEWER_SUFFIX) then
     Result := Result.Substring(0, Length(Result) - Length(VIEWER_SUFFIX));
+end;
+
+// exe のバージョン情報(app.rc)から「1.2.3」の形で返す
+function AppVersion: string;
+var
+  Major, Minor, Build: Cardinal;
+begin
+  if GetProductVersion(ParamStr(0), Major, Minor, Build) then
+    Result := Format('%d.%d.%d', [Major, Minor, Build])
+  else
+    Result := '不明';
 end;
 
 function IsProcessRunning(const ExeName: string): Boolean;
@@ -154,6 +166,7 @@ begin
   MenuHonto.Caption := 'ビューアを起動(&V)';
   MenuPause.Caption := '一時停止(&P)';
   MenuLog.Caption := 'ログを表示(&L)';
+  MenuVersion.Caption := 'バージョン ' + AppVersion;
   MenuExit.Caption := '終了(&X)';
   MenuRecord.Caption := 'ログを記録(&R)';
   ButtonClear.Caption := 'ログをクリア(&C)';

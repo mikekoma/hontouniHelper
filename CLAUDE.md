@@ -56,7 +56,8 @@ Delphi VCL
 
 - `build.bat` でビルドする。出力は `Win64\Release\hontouniHelper.exe`
 - `package.bat バージョン` で配布用の zip を作る(exe・README.html・images・LICENSE)。README.html は `md2html.exe` で README.md から作る
-- README の画像は `images`。トレイメニューの項目を変えたら `menu.png` を撮り直す
+- README の画像は `images`。トレイメニューの項目やバージョンを変えたら `menu.png` を撮り直す(メニューにバージョンが写るため)
+- バージョンは `app.rc` の4か所で決まる。トレイメニューの「バージョン」もここから読む
 - `UnitMonitor.pas`: ウィンドウの監視とボタン操作。`UnitMain.pas`: トレイ常駐、ログ、ビューアの起動
 - `hontouniHelper.res` は `build.bat` が `app.rc`(マニフェストとバージョン情報)から作る。brcc32 では UTF-8 の日本語が文字化けするので、`app.rc` の日本語は UTF-16 の数値(`0x672C, 0x5F53, …, 0`)で書く。通知の上端に出るアプリ名は、バージョン情報の `FileDescription`
 - ログはexeと同じフォルダの `hontouniHelper.log`。動作をすべて記録し、3000行を超えたら古い行から削除する

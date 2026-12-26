@@ -83,6 +83,10 @@ object FormMain: TFormMain
     object MenuSep: TMenuItem
       Caption = '-'
     end
+    object MenuVersion: TMenuItem
+      Caption = 'Version'
+      Enabled = False
+    end
     object MenuExit: TMenuItem
       Caption = 'Exit'
       OnClick = MenuExitClick

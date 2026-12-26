@@ -17,7 +17,7 @@
 
 ## ダウンロード
 
-[hontouniHelper_v1.2.0_exe.zip](https://github.com/mikekoma/hontouniHelper/releases/download/v1.2.0/hontouniHelper_v1.2.0_exe.zip)([リリース一覧](https://github.com/mikekoma/hontouniHelper/releases))
+[hontouniHelper_v1.3.0_exe.zip](https://github.com/mikekoma/hontouniHelper/releases/download/v1.3.0/hontouniHelper_v1.3.0_exe.zip)([リリース一覧](https://github.com/mikekoma/hontouniHelper/releases))
 
 リリース一覧の「Source code」はソースコードです。アプリを使うだけなら、名前に `exe` が付いた zip を選んでください。
 
@@ -49,6 +49,7 @@ exe にはデジタル署名がないため、初めて起動するときに Win
 | 一時停止 | 自動の操作を止めます。もう一度選ぶと再開します。停止中はアイコンが灰色になります |
 | ログを表示 | 開いた本の履歴を、新しい順に表示します。アイコンのダブルクリックでも開きます |
 | ログを記録 | 動作の記録のオン・オフを切り替えます。最初はオンです。設定は次に起動したときも引き継ぎます |
+| バージョン | 本当にヘルパーのバージョンです。表示だけで、選べません |
 | 終了 | アプリを終了します |
 
 ### ログ画面
