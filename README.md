@@ -100,4 +100,4 @@ Copyright (c) 2026 Suns & Moon Laboratory
 
 Suns & Moon Laboratory  
 https://www.s-m-l.org  
-[twitter @mikekoma](https://twitter.com/mikekoma)
+[X @mikekoma](https://x.com/mikekoma)
