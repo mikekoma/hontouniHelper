@@ -18,6 +18,8 @@ type
     MemoLog: TMemo;
     TrayIcon: TTrayIcon;
     PopupMenu: TPopupMenu;
+    MenuLastBook: TMenuItem;
+    MenuLastBookSep: TMenuItem;
     MenuHonto: TMenuItem;
     MenuPause: TMenuItem;
     MenuLog: TMenuItem;
@@ -46,6 +48,7 @@ type
     procedure AddLog(const Msg: string);
     procedure AddHistory(const Line: string);
     procedure LoadHistory;
+    procedure ShowLastBook(const Book: string);
     procedure TrimLogFile;
     procedure LoadSettings;
     procedure SaveSettings;
@@ -68,6 +71,17 @@ const
   HISTORY_TIME_LEN = Length('yyyy/mm/dd hh:nn');   // 履歴には分まで表示する
   INI_SECTION = 'Log';
   INI_RECORD = 'Enabled';
+  MAX_MENU_TITLE = 40;   // メニューに表示するタイトルの長さ
+
+// 本を開いた記録からタイトルを取り出す。ほかの記録なら空文字列
+function BookTitle(const Msg: string): string;
+begin
+  if not Msg.StartsWith(BOOK_LOG_PREFIX) then
+    Exit('');
+  Result := Msg.Substring(Length(BOOK_LOG_PREFIX));
+  if Result.EndsWith(VIEWER_SUFFIX) then
+    Result := Result.Substring(0, Length(Result) - Length(VIEWER_SUFFIX));
+end;
 
 function IsProcessRunning(const ExeName: string): Boolean;
 var
@@ -174,8 +188,13 @@ end;
 
 procedure TFormMain.AddLog(const Msg: string);
 var
-  Line: string;
+  Line, Book: string;
 begin
+  // メニューの表示は、記録がオフでも更新する(ファイルには残らない)
+  Book := BookTitle(Msg);
+  if Book <> '' then
+    ShowLastBook(Book);
+
   if not MenuRecord.Checked then
     Exit;
   Line := FormatDateTime(LOG_TIME_FORMAT, Now) + ' ' + Msg;
@@ -197,12 +216,9 @@ procedure TFormMain.AddHistory(const Line: string);
 var
   Book, Item: string;
 begin
-  Book := Line.Substring(Length(LOG_TIME_FORMAT) + 1);
-  if not Book.StartsWith(BOOK_LOG_PREFIX) then
+  Book := BookTitle(Line.Substring(Length(LOG_TIME_FORMAT) + 1));
+  if Book = '' then
     Exit;
-  Book := Book.Substring(Length(BOOK_LOG_PREFIX));
-  if Book.EndsWith(VIEWER_SUFFIX) then
-    Book := Book.Substring(0, Length(Book) - Length(VIEWER_SUFFIX));
 
   Item := Line.Substring(0, HISTORY_TIME_LEN) + '  ' + Book;
   // 同じ本が続くときは 1 行にまとめ、時刻を新しいほうにする
@@ -239,6 +255,22 @@ begin
   finally
     Lines.Free;
   end;
+  // 記録がオフなら、ログの最後の本が最後に読んだ本とは限らないので表示しない
+  if MenuRecord.Checked then
+    ShowLastBook(FLastBook);
+end;
+
+// 最後に読んでいた本をメニューに表示する。空文字列なら項目を隠す
+procedure TFormMain.ShowLastBook(const Book: string);
+var
+  S: string;
+begin
+  S := Book;
+  if Length(S) > MAX_MENU_TITLE then
+    S := S.Substring(0, MAX_MENU_TITLE) + '…';
+  MenuLastBook.Caption := '最後の本: ' + S.Replace('&', '&&');
+  MenuLastBook.Visible := Book <> '';
+  MenuLastBookSep.Visible := Book <> '';
 end;
 
 // 上限を超えた分を、古いほうから削除する
@@ -267,7 +299,7 @@ var
 begin
   Ini := TIniFile.Create(FIniFile);
   try
-    MenuRecord.Checked := Ini.ReadBool(INI_SECTION, INI_RECORD, False);
+    MenuRecord.Checked := Ini.ReadBool(INI_SECTION, INI_RECORD, True);
   finally
     Ini.Free;
   end;
@@ -323,6 +355,7 @@ begin
   end;
   FLogCount := 0;
   FLastBook := '';
+  ShowLastBook('');
   MemoLog.Clear;
 end;
 

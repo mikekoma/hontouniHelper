@@ -52,8 +52,18 @@ object FormMain: TFormMain
     Top = 40
   end
   object PopupMenu: TPopupMenu
+    AutoHotkeys = maManual
     Left = 120
     Top = 40
+    object MenuLastBook: TMenuItem
+      Caption = 'LastBook'
+      Enabled = False
+      Visible = False
+    end
+    object MenuLastBookSep: TMenuItem
+      Caption = '-'
+      Visible = False
+    end
     object MenuHonto: TMenuItem
       Caption = 'Viewer'
       OnClick = MenuHontoClick

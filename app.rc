@@ -1,8 +1,8 @@
 1 24 "app.manifest"
 
 1 VERSIONINFO
-FILEVERSION 1,1,0,0
-PRODUCTVERSION 1,1,0,0
+FILEVERSION 1,2,0,0
+PRODUCTVERSION 1,2,0,0
 FILEOS 0x40004L
 FILETYPE 0x1L
 BEGIN
@@ -11,11 +11,11 @@ BEGIN
     BLOCK "041104B0"
     BEGIN
       VALUE "FileDescription", 0x672C, 0x5F53, 0x306B, 0x30D8, 0x30EB, 0x30D1, 0x30FC, 0
-      VALUE "FileVersion", "1.1.0.0\0"
+      VALUE "FileVersion", "1.2.0.0\0"
       VALUE "InternalName", "hontouniHelper\0"
       VALUE "OriginalFilename", "hontouniHelper.exe\0"
       VALUE "ProductName", 0x672C, 0x5F53, 0x306B, 0x30D8, 0x30EB, 0x30D1, 0x30FC, 0
-      VALUE "ProductVersion", "1.1.0.0\0"
+      VALUE "ProductVersion", "1.2.0.0\0"
     END
   END
   BLOCK "VarFileInfo"
