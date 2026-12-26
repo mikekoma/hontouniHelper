@@ -13,6 +13,7 @@
 
 - 64 ビット版の Windows
 - hontoビューアアプリ(標準の場所 `C:\Program Files (x86)\honto` にインストールされていること)
+  - バージョン 6.76.0 で動作を確認しています
 
 ## 使い方
 
@@ -82,7 +83,9 @@
 
 ## 開発者向け
 
-Delphi 13.2(VCL)で開発しました。Delphi 13 または 12 が標準の場所にインストールされた環境で `build.bat` を実行すると、`Win64\Release\hontouniHelper.exe` ができます。
+Delphi 13.2(VCL)で開発しました。Delphi が標準の場所にインストールされた環境で `build.bat` を実行すると、`Win64\Release\hontouniHelper.exe` ができます。
+
+`build.bat` は、Delphi 13 がなければ Delphi 12 を使いますが、Delphi 12 でのビルドは試していません。
 
 - `UnitMonitor.pas`: ビューアのウィンドウの監視とボタン操作
 - `UnitMain.pas`: トレイ常駐、ログ、ビューアの起動
