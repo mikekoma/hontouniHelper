@@ -14,7 +14,6 @@ __recovery/
 *.dsk
 *.~*
 
-# 開発用のメモと設定
-CLAUDE.md
+# 個人用の設定
 CLAUDE.local.md
 .claude/
